@@ -1,0 +1,47 @@
+name: CI
+
+# There is no game data on the runner, so this proves that each port builds
+# (Debug) and that its release package builds and passes its checks.
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  windows-goingmobile:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # CMake is already on the runner image; Ninja is not guaranteed to
+      # be, and the port's build.bat asks for it by name.
+      - name: Install Ninja
+        run: choco install ninja -y --no-progress
+
+      - name: Build Going Mobile port (Debug)
+        run: .\goingmobile\port\build.bat
+
+      - name: Build the Going Mobile release package
+        run: .\goingmobile\port\build_dist.bat 0.0.0-ci
+
+      - name: Check the package
+        run: .\goingmobile\port\check_dist.ps1
+
+  windows-clonehome:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Ninja
+        run: choco install ninja -y --no-progress
+
+      - name: Build Clone Home port (Debug)
+        run: .\clonehome\port\build.bat
+
+      - name: Build the Clone Home release package
+        run: .\clonehome\port\build_dist.bat 0.0.0-ci
+
+      - name: Check the package
+        run: .\clonehome\port\check_dist.ps1
