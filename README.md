@@ -13,9 +13,16 @@ the Windows remaster of the same game: the port in `goingmobile/port/src_a1/` is
 shared, and this fork replaces only the platform layer with a PS Vita one in
 `goingmobile/port/src_vita/`.
 
-**Status:** v1.0.0 — playable from the title screen to the end of the story, all
+**Status:** v1.0.1 — playable from the title screen to the end of the story, all
 logos, menus, dialogue and gameplay code paths run. Music is the one thing
 missing (see [Known limitations](#known-limitations)).
+
+## Changelog
+
+| Version | Changes |
+|---|---|
+| **v1.0.1** | Circle jumps straight up (it used to hop sideways, because keypad `1` is a *directional* jump in this engine); menu lists repeat by time instead of frames, so a tap moves exactly one entry |
+| **v1.0.0** | First PS Vita release |
 
 ## What the port adds
 
@@ -31,7 +38,7 @@ missing (see [Known limitations](#known-limitations)).
 
 ## Download and install
 
-1. Get **`RAC-GoingMobile-Vita-v1.0.0.vpk`** from the
+1. Get the newest **`RAC-GoingMobile-Vita-*.vpk`** from the
    [Releases page](https://github.com/LokiDSx/Ratchet-ClankGoingMobileVITA/releases).
 2. Copy it to the memory card, open it in VitaShell and press **X** to install.
 3. **Add the game data** — it is not included (see below), the port cannot start
