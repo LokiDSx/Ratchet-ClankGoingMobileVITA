@@ -8,6 +8,7 @@
 #include "midp.h"
 
 #include <psp2/ctrl.h>
+#include <psp2/kernel/processmgr.h>
 #include <map>
 
 namespace input {
@@ -44,10 +45,11 @@ int translate(Action a, Context c) {
       switch (a) {
         case Action::Left: return KEY_LEFT;
         case Action::Right: return KEY_RIGHT;
-        case Action::Up: return KEY_UP;
+        // Jump is "up" in this engine: Player.tick() jumps when game.cv == -1,
+        // which the up direction sets. The keypad's 1/3 are *directional* jumps
+        // (they force cv to -3/-4, so Ratchet hops sideways) -- not what we want.
+        case Action::Up: case Action::Jump: return KEY_UP;
         case Action::Down: return KEY_DOWN;
-        // Circle: the game's own jump key ('1'), double tap for the second jump.
-        case Action::Jump: return 49;
         case Action::Fire: case Action::Confirm: return KEY_FIRE;
         case Action::Melee: return KEY_STAR;
         case Action::Wheel: return 35;  // '#'
@@ -135,6 +137,7 @@ void releaseAll() {
 
 void poll() {
   static bool held[sizeof(kPad) / sizeof(kPad[0])] = {};
+  static unsigned long long nextRepeatAt = 0;  // see the menu repeat below
   SceCtrlData pad = {};
   if (sceCtrlPeekBufferPositive(0, &pad, 1) <= 0) return;
 
@@ -154,22 +157,36 @@ void poll() {
     else if (src == kStickDown) down = stick(src, pad.ly, true);
     else down = (pad.buttons & src) != 0;
 
-    if (down && !held[i]) press(src, kPad[i].action, false);
-    else if (!down && held[i]) release(src);
+    if (down && !held[i]) {
+      press(src, kPad[i].action, false);
+      if (isDirection(kPad[i].action)) nextRepeatAt = 0;
+    } else if (!down && held[i]) {
+      release(src);
+    }
     held[i] = down;
   }
 
   // Menu lists repeat while held; gameplay does not (same rule as the PC build).
-  static int repeatCountdown = 0;
-  if (repeatCountdown > 0) repeatCountdown--;
-  if (repeatCountdown == 0) {
-    for (size_t i = 0; i < sizeof(kPad) / sizeof(kPad[0]); i++) {
-      if (held[i] && isDirection(kPad[i].action)) {
-        press(kPad[i].source, kPad[i].action, true);
-        repeatCountdown = 6;
-        break;
-      }
+  // The timing is in microseconds, not frames: at 60 fps a six-frame counter
+  // repeated ten times a second, which skipped menu entries on a normal tap.
+  constexpr unsigned long long kFirstRepeatUs = 400000;  // hold this long before repeating
+  constexpr unsigned long long kRepeatUs = 150000;       // then this often
+  const unsigned long long now = sceKernelGetProcessTimeWide();
+
+  int heldDirection = -1;
+  for (size_t i = 0; i < sizeof(kPad) / sizeof(kPad[0]); i++) {
+    if (held[i] && isDirection(kPad[i].action)) {
+      heldDirection = (int)i;
+      break;
     }
+  }
+  if (heldDirection < 0) {
+    nextRepeatAt = 0;  // released: the next press starts a fresh delay
+  } else if (nextRepeatAt == 0) {
+    nextRepeatAt = now + kFirstRepeatUs;
+  } else if (now >= nextRepeatAt) {
+    nextRepeatAt = now + kRepeatUs;
+    press(kPad[heldDirection].source, kPad[heldDirection].action, true);
   }
 }
 
