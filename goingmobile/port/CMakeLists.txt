@@ -31,6 +31,9 @@ endif()
 # game's screen: 128x128 (Nokia Series 40 FullCanvas, confirmed in phase 1).
 # Gameplay internals (b==0 simulation, LevelMap/Player/Enemy/Projectile
 # behavior) are declared and stubbed; that's milestone 3.2.
+# The Windows targets below cannot be configured in a vita cross build; the
+# Vita port has its own target at the end of this file.
+if(NOT VITA)
 if(NOT GOINGMOBILE_DIST)
 add_executable(goingmobile_port WIN32
   src/main.cpp
@@ -128,4 +131,78 @@ target_compile_definitions(goingmobile_launcher PRIVATE UNICODE _UNICODE NOMINMA
 if(MSVC)
   target_compile_options(goingmobile_launcher PRIVATE /W4)
   target_link_options(goingmobile_launcher PRIVATE /MANIFEST:NO)
+endif()
+endif()  # NOT VITA
+
+# --- PS Vita port -------------------------------------------------------
+# The native port's gameplay code is shared verbatim with the a1 Windows
+# build; only the platform files differ (src_vita/: vita2d presentation,
+# SceCtrl input, stdio on ux0:, SDL2_mixer audio).
+if(VITA)
+  include("${VITASDK}/share/vita.cmake")
+
+  include_directories(third_party/stb)
+  # vitasdk ships the SDL2 .pc files but its arm-vita-eabi-pkg-config is a
+  # shell script, so on Windows CMake cannot run it; point at the same flags
+  # (sdl2.pc's Libs line) directly instead.
+  set(VITA_PREFIX "${VITASDK}/arm-vita-eabi")
+  set(SDL2_INCLUDE_DIRS "${VITA_PREFIX}/include" "${VITA_PREFIX}/include/SDL2")
+  set(SDL2MIXER_INCLUDE_DIRS "${VITA_PREFIX}/include/SDL2")
+  set(SDL2MIXER_LIBRARIES SDL2_mixer)
+  set(SDL2_LIBRARIES SDL2 SceGxm_stub SceDisplay_stub SceCtrl_stub SceAppMgr_stub
+      SceAppUtil_stub SceAudio_stub SceAudioIn_stub SceSysmodule_stub
+      SceIofilemgr_stub SceCommonDialog_stub SceTouch_stub SceHid_stub
+      SceMotion_stub ScePower_stub SceProcessmgr_stub m)
+
+  add_executable(goingmobile_vita
+    src_vita/main.cpp
+    src_vita/midp_vita.cpp
+    src_vita/input_vita.cpp
+    src_vita/screen_vita.cpp
+    src_a1/game.cpp
+    src_a1/game_boss.cpp
+    src_a1/game_flow.cpp
+    src_a1/game_interp.cpp
+    src_a1/game_level.cpp
+    src_a1/game_menus.cpp
+    src_a1/game_play.cpp
+    src_a1/game_store.cpp
+    src_a1/game_tables.cpp
+    src_a1/game_wheel.cpp
+    src_a1/canvasshell.cpp
+    src_a1/midlet.cpp
+    src_a1/font.cpp
+    src_a1/entity.cpp
+    src_a1/player.cpp
+    src_a1/player_behavior.cpp
+    src_a1/enemy.cpp
+    src_a1/enemy_behavior.cpp
+    src_a1/levelmap.cpp
+    src_a1/levelmap_enter.cpp
+    src_a1/projectile.cpp
+    src_a1/projectile_behavior.cpp
+    src_a1/intromanager.cpp
+    third_party/stb/stb_image_impl.cpp
+  )
+  target_include_directories(goingmobile_vita PRIVATE src_a1 ${SDL2_INCLUDE_DIRS} ${SDL2MIXER_INCLUDE_DIRS})
+  target_compile_options(goingmobile_vita PRIVATE -O2 -ffast-math -Wall)
+  target_link_libraries(goingmobile_vita PRIVATE
+    vita2d
+    ${SDL2MIXER_LIBRARIES}
+    ${SDL2_LIBRARIES}
+  )
+  target_link_libraries(goingmobile_vita PRIVATE
+    SceCtrl_stub SceDisplay_stub SceGxm_stub SceAudio_stub ScePower_stub
+    SceKernelThreadMgr_stub SceProcessmgr_stub SceIofilemgr_stub m
+  )
+
+  set(VITA_TITLE_ID "RACM00001")
+  set(VITA_APP_NAME "Ratchet and Clank - Going Mobile")
+  vita_create_self(goingmobile_vita_self goingmobile_vita UNCOMPRESSED)
+  vita_create_vpk(goingmobile_vita.vpk ${VITA_TITLE_ID} goingmobile_vita_self
+    VERSION 01.00
+    NAME ${VITA_APP_NAME}
+    FILE ${CMAKE_CURRENT_SOURCE_DIR}/src_vita/sce_sys/icon0.png sce_sys/icon0.png
+         ${CMAKE_CURRENT_SOURCE_DIR}/src_vita/sce_sys/pic0.png sce_sys/pic0.png
+  )
 endif()

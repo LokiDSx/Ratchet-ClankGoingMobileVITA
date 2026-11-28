@@ -35,3 +35,6 @@ crash.txt
 /clonehome/port/saves/
 audio.log
 exceptions.log
+
+# --- PS Vita build output (regenerable via goingmobile/port/build_vita.sh) ---
+/goingmobile/port/build_vita/

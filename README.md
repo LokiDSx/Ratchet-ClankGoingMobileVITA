@@ -1,145 +1,173 @@
-# Ratchet & Clank: Going Mobile & Clone Home Remastered
+# Ratchet & Clank: Going Mobile — PS Vita port
 
-![Ratchet & Clank: Going Mobile and Clone Home Remastered](.github/social-preview.jpg)
+![Ratchet & Clank: Going Mobile on PS Vita](https://kotaku.com/app/uploads/2025/11/ratchclankmobile.jpg)
 
-Native Windows ports of the two *Ratchet & Clank* games made for J2ME (mobile
-Java) phones, rebuilt from the original games' own decompiled code. They are
-not emulated, and they add widescreen, high frame rates and modern controls.
+A **native PS Vita port** of *Ratchet & Clank: Going Mobile* (Sony Pictures Mobile,
+2005, the 176x220 J2ME build). Not an emulator: there is no JVM and no J2ME
+runtime — the game's logic is compiled straight from the port's C++ transcription
+of the original decompiled bytecode, and every platform call (graphics, sound,
+input, files) is implemented natively with vita2d, SceCtrl and SDL2.
 
-**Status: complete.** Both games are finished, released as full versions, and have been played
-from start to finish. The project is no
-longer in active development, though new features may still arrive as
-occasional updates, and the launchers will pick those up automatically.
+It is built on top of [samioan/rac-j2me-remastered](https://github.com/samioan/rac-j2me-remastered),
+the Windows remaster of the same game: the port in `goingmobile/port/src_a1/` is
+shared, and this fork replaces only the platform layer with a PS Vita one in
+`goingmobile/port/src_vita/`.
 
-| Game | Original | Launcher | You supply |
-|---|---|---|---|
-| **Going Mobile** | Sony Pictures Mobile, 2005, 176x220 build | `GoingMobile.exe` | `RAC-GoingMobile-a1.jar` |
-| **Clone Home** | Unreleased "Ratchet and Clank 2" prototype, 240x320 | `CloneHome.exe` | `RAC-CloneHome.jar` |
+**Status:** v1.0.0 — playable from the title screen to the end of the story, all
+logos, menus, dialogue and gameplay code paths run. Music is the one thing
+missing (see [Known limitations](#known-limitations)).
 
-## Download and play
+## What the port adds
 
-**The games are not included.** They belong to their rights holders, so you
-need your own copy of the `.jar` listed above.
-
-1. Download the zip for your game from the
-   [Releases page](https://github.com/samioan/rac-j2me-remastered/releases)
-   and unzip it anywhere.
-2. Run the launcher and click **Choose file...** to pick your `.jar`. The
-   launcher unpacks it for you.
-3. Choose **Fullscreen** or **Windowed** and press **Play**.
-
-There is no installer, and no Visual C++ redistributable is needed. The
-launcher checks GitHub for newer builds on start-up, offers an **Update**
-button when there is one, and keeps your saves.
-
-### What the ports add
-
-| | Going Mobile | Clone Home |
-|---|---|---|
-| Widescreen (Original, Auto, 4:3, 16:10, 16:9, 21:9) | Yes | Yes |
-| Frame rate (Original, 60 to 240, Unlimited), with interpolated frames | Yes | Yes |
-| Game logic stays at its intended speed | Fixed at about 30 Hz | 25 Hz by default, adjustable |
-| Borderless fullscreen (F11 or Alt+Enter) | Yes | Yes |
-| Keyboard, mouse and XInput gamepad | Yes | Yes, in a PlayStation layout |
-
-Widescreen shows more of the level and never stretches sprites or the HUD.
-All of these options are in the game's own Settings menu. Each zip has a
-`README.txt` covering controls and troubleshooting.
-
-### Troubleshooting
-
-If there is no sound, open a command prompt in the game's folder and run
-`bin\goingmobile_port_a1.exe --sound-test` or `bin\clonehome_port.exe --sound-test`.
-It plays every sound and writes `audio.log` to the save folder below. The
-music is MIDI: Windows has a synthesizer built in, while Wine needs one
-installed (for example FluidSynth or TiMidity).
-
-Game files stay in `data\` next to the launcher. Saves and display settings
-live in `%LOCALAPPDATA%\rac-gm-port-a1\` (Going Mobile) or
-`%LOCALAPPDATA%\rac-ch-port\` (Clone Home). To uninstall, delete the game's
-folder, and delete that one too if you want to remove your saves.
-
-## How it was made
-
-Both games are plain JVM bytecode with minifier-style obfuscation, so
-[Vineflower](https://github.com/Vineflower/vineflower) recovers close-to-original
-Java directly. From there, each game was read through, renamed, and its custom
-binary formats were parsed and verified byte for byte.
-
-- **Going Mobile** was transcribed to C++ by hand from a renamed Java tree.
-  Three builds of the game exist, and comparing them is what unlocked the
-  obfuscated assets. The port targets the 176x220 `a1` build.
-- **Clone Home** is translated mechanically: `tools/java2cpp.py` turns the
-  renamed Java into C++, and a hand-written engine and platform layer sit
-  underneath. Patches for widescreen, settings and interpolation are applied
-  during translation, so the renamed Java stays a plain decompile.
-
-Both ports are C++17 on raw Win32 and GDI, with no SDL, Direct3D or OpenGL.
-
-## Repository layout
-
-| Path | Contents |
+| | |
 |---|---|
-| `goingmobile/`, `clonehome/` | One folder per game, laid out as below |
-| `<game>/decompiled*/` | Raw Vineflower output, one folder per build |
-| `<game>/src*/` | Renamed, compile-checked Java |
-| `<game>/docs/` | Roadmaps, class maps and asset format write-ups |
-| `<game>/port/` | The C++ port, launcher and packaging scripts |
-| `tools/` | Extraction, decompilation, renaming, parsing and art scripts |
-| `roms/`, `<game>/extracted*/` | Your original jars and their contents (gitignored, never commit) |
+| Native rendering | vita2d / GXM, 960x544, 60 fps presentation, no bilinear mush on the UI |
+| Widescreen by default | 16:9 out of the box; Original, Auto, 4:3, 16:10, 16:9 and 21:9 in Settings. Width grows, sprites and the HUD are never stretched |
+| Frame rate | Original (30 Hz) up to Unlimited, with interpolated frames between logic steps — the game logic always runs at its intended ~30 Hz |
+| Controls | Analog stick + d-pad, PlayStation button layout, menu repeat while held |
+| Sound | SDL2_mixer on the Vita's audio out; all effects (WAV) play |
+| Saves | MIDI-less, on your memory card in `ux0:data/GoingMobile/saves/`, survives reinstalls of the VPK |
+| No extra runtime | No VPK-internal data, no Java, no plugins beyond the usual HENkaku/Enso ones |
 
-In Going Mobile, `_a1` marks the shipping build: the port is in
-`goingmobile/port/src_a1/`. The unsuffixed and `_a` folders are older builds
-kept for reference.
+## Download and install
 
-### Documentation
+1. Get **`RAC-GoingMobile-Vita-v1.0.0.vpk`** from the
+   [Releases page](https://github.com/LokiDSx/Ratchet-ClankGoingMobileVITA/releases).
+2. Copy it to the memory card, open it in VitaShell and press **X** to install.
+3. **Add the game data** — it is not included (see below), the port cannot start
+   without it.
+4. Launch **Ratchet and Clank - Going Mobile** from the LiveArea.
 
-| Topic | Going Mobile | Clone Home |
+Requires a Vita on 3.60–3.74 with HENkaku/Enso (any firmware that installs
+homebrew). Uses about 3 MB for the bubble plus the game data below.
+
+### Game data (you supply it)
+
+*Ratchet & Clank* belongs to its rights holders, so no game file is shipped in
+this repository or in any release. You need your own copy of the J2ME game —
+`RAC-GoingMobile-a1.jar` (version 1.0.20, the 176x220 build).
+
+The port reads the **unpacked** jar. In VitaShell, create the folder
+`ux0:data/GoingMobile/data/` and copy the *contents* of the jar into it — all 85
+files, flat, `mapData.txt` among them:
+
+```
+ux0:data/GoingMobile/
+├── data/            contents of RAC-GoingMobile-a1.jar
+│   ├── mapData.txt
+│   ├── bg_menu.png, arrows.png, bolts.png, ...
+│   ├── a.class ... j.class, META-INF/
+└── (created on first run) saves/, display.cfg, port.log, audio.log
+```
+
+An `.jar` is a zip, so any unarchiver works. On a PC:
+
+```
+python tools/extract_jar.py goingmobile-a1      # from this repository
+# or simply: unzip RAC-GoingMobile-a1.jar -d ux0_data_GoingMobile/data
+```
+
+`META-INF/` and the `.class` files are part of the jar and are needed — copy
+everything, not just the images.
+
+## Controls
+
+| PS Vita | In game | In menus |
 |---|---|---|
-| Reverse-engineering record | [ROADMAP](goingmobile/docs/ROADMAP.md) | [ROADMAP](clonehome/docs/ROADMAP.md) |
-| Port development log | [PORT_ROADMAP](goingmobile/docs/PORT_ROADMAP.md) | [ROADMAP](clonehome/docs/ROADMAP.md) |
-| Classes and members | [CLASS_MAP](goingmobile/docs/CLASS_MAP.md) | [CLASS_MAP](clonehome/docs/CLASS_MAP.md) |
-| Binary formats | [ASSET_FORMATS](goingmobile/docs/ASSET_FORMATS.md) | [ASSET_FORMATS](clonehome/docs/ASSET_FORMATS.md) |
-| Comparison of builds | [BUILD_COMPARISON](goingmobile/docs/BUILD_COMPARISON.md) | Only one build |
+| Left stick / D-pad | Move, aim | Move the cursor, change a setting |
+| **Cross** | Fire | Confirm |
+| **Circle** | Jump, press again in the air for the second jump | Back / cancel |
+| **Square** or **L** | Melee attack | — |
+| **Triangle** or **R** | Weapon wheel | — |
+| **Start** | Pause | Pause |
+| **SELECT + L + R** | Quit to LiveArea | Quit to LiveArea |
 
-The scripts are described in [tools/README.md](tools/README.md).
+The stick is digital with hysteresis, so a slight tilt does not flicker between
+directions, and menu lists repeat while a direction is held.
+
+## Settings
+
+Everything lives in the game's own Settings menu, and it is saved to
+`ux0:data/GoingMobile/display.cfg`:
+
+- **Resolution** — Original (176x220, black bars), Auto (fill the screen),
+  4:3, 16:10, **16:9 (default)**, 21:9.
+- **FPS** — Original (30 Hz, no interpolation) or 60 / 90 / 120 / 144 / 165 /
+  240 / Unlimited, rendered with interpolated frames.
+
+Widescreen widens the logical canvas and shows more of the level; menus and
+dialogue are laid out in the original 176x220 design space and stay centred and
+unscaled, with the wallpaper's edge columns continued outwards.
 
 ## Building from source
 
-You need Windows, Visual Studio or the VS Build Tools with the C++ workload,
-CMake and Ninja. Regenerating sources also needs Python 3 and a Java 17+ JDK
-(see [tools/README.md](tools/README.md)).
+You need [VitaSDK](https://vitasdk.org/) (the `2026-05` build used here has
+vita2d, SDL2, SDL2_mixer, freetype, libpng, zlib), CMake and Ninja, plus Python
+3 with Pillow only if you want to regenerate the bubble art.
 
 ```
-python tools\extract_jar.py      & rem unpack your jars from roms\
-goingmobile\port\build.bat       & rem builds goingmobile\port\build\goingmobile_port_a1.exe
-clonehome\port\build.bat         & rem builds clonehome\port\build\clonehome_port.exe
+export VITASDK=/c/vitasdk        # or wherever it is
+export PATH="$VITASDK/bin:$PATH"
+cmake -G Ninja -S goingmobile/port -B goingmobile/port/build_vita \
+      -DCMAKE_TOOLCHAIN_FILE="$VITASDK/share/vita.toolchain.cmake" \
+      -DCMAKE_BUILD_TYPE=Release
+cmake --build goingmobile/port/build_vita
 ```
 
-To build the same package that gets released, run
-`<game>\port\build_dist.bat <version>` and then `<game>\port\check_dist.ps1`,
-which confirms that no game data or VC runtime slipped in. The output is in
-`<game>\port\dist\`.
+That produces `goingmobile/port/build_vita/goingmobile_vita.vpk` (the CMake
+target also builds the SELF and the VPK). `goingmobile/port/build_vita.sh` runs
+the same steps. The Windows targets in the same `CMakeLists.txt` stay untouched
+and are skipped in a Vita build (`if(NOT VITA)`).
 
-## Releases and self-update
+The port is the upstream C++17 code base, unmodified where possible:
 
-Pushing a tag such as `goingmobile-v1.2.3` or `clonehome-v1.2.3` runs that
-game's release workflow, which builds, checks and publishes the zip. The tag
-sets the version, and any `0.x` or suffixed version is marked as a pre-release.
+| File | Role |
+|---|---|
+| `src_vita/main.cpp` | Entry point, data folder discovery, 30 Hz logic with 60 fps presentation, breadcrumb log |
+| `src_vita/midp_vita.cpp` | MIDP shim: images via stb_image, `Graphics`/`DirectGraphics`, `RecordStore` on the card, `SoundPlayer` via SDL2_mixer, vita2d presentation |
+| `src_vita/input_vita.cpp` | SceCtrl bindings to the port's Action/Context model |
+| `src_vita/screen_vita.cpp` | Resolution and FPS settings, side-bar painting |
+| `make_vita_sce_sys.py` | Generates the LiveArea art as 8-bit indexed PNGs (the Vita rejects anything else at install with 0x8010113D) |
 
-The launchers find updates by listing this repository's releases and taking
-the newest tag with their game's prefix that has a `.zip` attached. Keeping
-updates working for people who already have the game means:
+## Known limitations
 
-- **Do not rename or move the repository.** The owner and repository name
-  (`samioan/rac-j2me-remastered`) are compiled into every released launcher.
-- Keep the `goingmobile-v` and `clonehome-v` tag prefixes, and keep a `.zip`
-  on each release.
+- **No music.** The Vita build of SDL2_mixer has no MIDI decoder, so
+  `menu.mid` and the level tracks are silent; the game handles it and keeps
+  playing. All sound effects work. A soft synth or pre-rendered tracks would
+  fix this in a later version.
+- **Name entry.** The optional skin-name screen (at least 4 characters) cannot
+  be typed on the Vita yet — there is no on-screen keyboard. Circle leaves that
+  screen, so it can't soft-lock you; the skin simply stays unnamed.
+- **Non-integer scaling.** The canvas is scaled to 960x544 with a point filter,
+  so at full screen the pixels are slightly non-square. Original resolution and
+  integer-ish aspect modes avoid it.
 
-## Legal
+## Reporting a bug
+
+The port writes to `ux0:data/GoingMobile/`:
+
+- `port.log` — boot breadcrumbs (`--- start`, data folder, window ready,
+  `midlet: startApp done`, `--- quit`).
+- `audio.log` — SDL2_mixer init, and every file it failed to load.
+
+If the Vita shows a crash screen, `ux0:data/` also gets a `psp2core-*.psp2dmp`
+next to it; attaching that plus the two logs is the fastest way to get it fixed.
+
+## Credits and legal
+
+- Original game: Sony Pictures Mobile / Sony Pictures Digital, 2005.
+  *Ratchet & Clank* is a trademark of Sony Interactive Entertainment LLC.
+- Windows remaster and the shared C++ port:
+  [samioan/rac-j2me-remastered](https://github.com/samioan/rac-j2me-remastered) —
+  see its README and `NOTICE.md` for the reverse-engineering record,
+  attribution and third-party licences.
+- PS Vita platform layer, VitaSDK build and packaging: this fork.
 
 This project is not affiliated with, endorsed by, or supported by Sony
 Interactive Entertainment, Sony Pictures, Insomniac Games, or the games'
-original developers and publishers. *Ratchet & Clank* is a trademark of Sony
-Interactive Entertainment LLC. See [NOTICE.md](NOTICE.md) for attribution and
-third-party licences.
+original developers and publishers. **No game data, audio, art or jar is
+distributed here** — see [`NOTICE.md`](NOTICE.md).
+
+The repository also contains the upstream Windows ports of *Going Mobile* and
+*Clone Home* in `goingmobile/` and `clonehome/`; their documentation is the
+[upstream README](https://github.com/samioan/rac-j2me-remastered#readme).

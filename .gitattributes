@@ -1,0 +1,4 @@
+# Shell scripts are run by bash (Git Bash on Windows, Linux, macOS) and must
+# keep LF, otherwise the Vita build script fails with "$'\r': command not found".
+*.sh            text eol=lf
+*.py            text eol=lf
